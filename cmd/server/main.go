@@ -161,21 +161,21 @@ func registerSwaggerStaticRoutes(r *gin.Engine) {
 
 func registerInitStaticRoutes(r *gin.Engine) {
 	adminStatic := http.FileServer(http.FS(web.AdminFS()))
+	adminFS := http.FS(web.AdminFS())
 
 	r.GET("/init", func(c *gin.Context) {
-		c.Request.URL.Path = "/"
 		c.Header("Cache-Control", "no-cache")
-		adminStatic.ServeHTTP(c.Writer, c.Request)
+		c.FileFromFS("index.html", adminFS)
 	})
 	r.GET("/init/*filepath", func(c *gin.Context) {
 		path := c.Param("filepath")
-		if !hasExt(path) {
-			c.Request.URL.Path = "/index.html"
-		} else {
-			c.Request.URL.Path = path
-		}
 		c.Header("Cache-Control", "no-cache")
-		adminStatic.ServeHTTP(c.Writer, c.Request)
+		if hasExt(path) {
+			c.Request.URL.Path = path
+			adminStatic.ServeHTTP(c.Writer, c.Request)
+		} else {
+			c.FileFromFS("index.html", adminFS)
+		}
 	})
 	r.GET("/admin/assets/*filepath", func(c *gin.Context) {
 		c.Request.URL.Path = "/assets" + c.Param("filepath")
@@ -187,40 +187,40 @@ func registerInitStaticRoutes(r *gin.Engine) {
 func registerStaticRoutes(r *gin.Engine) {
 	adminStatic := http.FileServer(http.FS(web.AdminFS()))
 	marketStatic := http.FileServer(http.FS(web.MarketFS()))
+	adminFS := http.FS(web.AdminFS())
+	marketFS := http.FS(web.MarketFS())
 
 	r.GET("/", func(c *gin.Context) {
 		c.Header("Cache-Control", "no-cache")
-		marketStatic.ServeHTTP(c.Writer, c.Request)
+		c.FileFromFS("index.html", marketFS)
 	})
 	r.GET("/market", func(c *gin.Context) {
-		c.Request.URL.Path = "/"
 		c.Header("Cache-Control", "no-cache")
-		marketStatic.ServeHTTP(c.Writer, c.Request)
+		c.FileFromFS("index.html", marketFS)
 	})
 	r.GET("/market/*filepath", func(c *gin.Context) {
 		path := c.Param("filepath")
-		if !hasExt(path) {
-			c.Request.URL.Path = "/index.html"
-		} else {
-			c.Request.URL.Path = path
-		}
 		c.Header("Cache-Control", "no-cache")
-		marketStatic.ServeHTTP(c.Writer, c.Request)
+		if hasExt(path) {
+			c.Request.URL.Path = path
+			marketStatic.ServeHTTP(c.Writer, c.Request)
+		} else {
+			c.FileFromFS("index.html", marketFS)
+		}
 	})
 	r.GET("/admin", func(c *gin.Context) {
-		c.Request.URL.Path = "/"
 		c.Header("Cache-Control", "no-cache")
-		adminStatic.ServeHTTP(c.Writer, c.Request)
+		c.FileFromFS("index.html", adminFS)
 	})
 	r.GET("/admin/*filepath", func(c *gin.Context) {
 		path := c.Param("filepath")
-		if !hasExt(path) {
-			c.Request.URL.Path = "/index.html"
-		} else {
-			c.Request.URL.Path = path
-		}
 		c.Header("Cache-Control", "no-cache")
-		adminStatic.ServeHTTP(c.Writer, c.Request)
+		if hasExt(path) {
+			c.Request.URL.Path = path
+			adminStatic.ServeHTTP(c.Writer, c.Request)
+		} else {
+			c.FileFromFS("index.html", adminFS)
+		}
 	})
 }
 
