@@ -204,6 +204,8 @@ func (h *InitHandler) handleComplete(c *gin.Context) {
 		return
 	}
 
+	SetNeedRestart()
+
 	c.JSON(http.StatusOK, gin.H{
 		"code":    "OK",
 		"message": "success",

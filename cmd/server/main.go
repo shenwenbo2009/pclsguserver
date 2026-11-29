@@ -21,8 +21,6 @@ import (
 	"github.com/spf13/viper"
 )
 
-var needRestart bool
-
 func main() {
 	configPath := flag.String("config", "config.yaml", "path to config file")
 	flag.Parse()
@@ -33,9 +31,8 @@ func main() {
 	for {
 		if inithandler.IsFirstRun(*configPath) {
 			log.Info().Msg("first run detected, entering init mode")
-			needRestart = false
 			runInitMode(*configPath)
-			if needRestart {
+			if inithandler.NeedRestart() {
 				log.Info().Msg("initialization completed, restarting...")
 				viper.Reset()
 				continue

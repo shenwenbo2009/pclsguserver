@@ -7,6 +7,11 @@ import (
 	"pclsguserver/internal/pkg/logger"
 )
 
+var needRestart bool
+
+func SetNeedRestart() { needRestart = true }
+func NeedRestart() bool { return needRestart }
+
 func IsFirstRun(configPath string) bool {
 	configExists := false
 	if configPath != "" {
