@@ -9,7 +9,7 @@ import (
 
 var needRestart bool
 
-func SetNeedRestart() { needRestart = true }
+func SetNeedRestart()   { needRestart = true }
 func NeedRestart() bool { return needRestart }
 
 func IsFirstRun(configPath string) bool {
