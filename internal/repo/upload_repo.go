@@ -26,6 +26,15 @@ func (r *UploadTokenRepo) GetByTokenHash(tokenHash string) (*model.UploadToken, 
 	return &t, nil
 }
 
+func (r *UploadTokenRepo) GetByTokenPrefix(prefix string) ([]model.UploadToken, error) {
+	var tokens []model.UploadToken
+	err := r.db.Where("tokenPrefix = ? AND status = ?", prefix, model.UploadTokenStatusActive).Find(&tokens).Error
+	if err != nil {
+		return nil, err
+	}
+	return tokens, nil
+}
+
 func (r *UploadTokenRepo) GetByID(id string) (*model.UploadToken, error) {
 	var t model.UploadToken
 	err := r.db.Where("id = ?", id).First(&t).Error

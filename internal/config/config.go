@@ -148,8 +148,8 @@ func (c *Config) validate() error {
 	if c.Server.Port <= 0 {
 		return fmt.Errorf("server.port must be positive")
 	}
-	if c.JWT.Secret == "" {
-		return fmt.Errorf("jwt.secret must not be empty")
+	if c.JWT.Secret == "" || c.JWT.Secret == "change-me-in-production" {
+		return fmt.Errorf("jwt.secret must be set to a non-default value")
 	}
 	if c.JWT.AccessTtl <= 0 {
 		c.JWT.AccessTtl = 2 * time.Hour

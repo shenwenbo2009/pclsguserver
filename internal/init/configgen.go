@@ -5,6 +5,8 @@ import (
 	"os"
 	"time"
 
+	"gopkg.in/yaml.v3"
+
 	"pclsguserver/internal/config"
 )
 
@@ -78,55 +80,61 @@ func buildConfigFromInitConfig(cfg InitConfig) *config.Config {
 		},
 		Admin: config.AdminConfig{
 			SuperUsername: cfg.AdminUsername,
+			SuperPassword: cfg.AdminPassword,
 		},
 	}
 }
 
 func configToYaml(c *config.Config) ([]byte, error) {
-	var buf []byte
-	buf = append(buf, []byte("server:\n")...)
-	buf = append(buf, []byte(fmt.Sprintf("  port: %d\n", c.Server.Port))...)
-	buf = append(buf, []byte("  dataDir: "+c.Server.DataDir+"\n")...)
-	buf = append(buf, []byte("  readTimeout: "+c.Server.ReadTimeout.String()+"\n")...)
-	buf = append(buf, []byte("  writeTimeout: "+c.Server.WriteTimeout.String()+"\n")...)
-
-	buf = append(buf, []byte("db:\n")...)
-	buf = append(buf, []byte("  driver: "+c.DB.Driver+"\n")...)
-	buf = append(buf, []byte("  dsn: "+c.DB.DSN+"\n")...)
-
-	buf = append(buf, []byte("storage:\n")...)
-	buf = append(buf, []byte("  driver: "+c.Storage.Driver+"\n")...)
-	buf = append(buf, []byte("  path: "+c.Storage.Path+"\n")...)
-	if c.Storage.S3Bucket != "" {
-		buf = append(buf, []byte("  s3Bucket: "+c.Storage.S3Bucket+"\n")...)
-		buf = append(buf, []byte("  s3Region: "+c.Storage.S3Region+"\n")...)
-		buf = append(buf, []byte("  s3Endpoint: "+c.Storage.S3Endpoint+"\n")...)
+	m := map[string]interface{}{
+		"server": map[string]interface{}{
+			"port":         c.Server.Port,
+			"dataDir":      c.Server.DataDir,
+			"readTimeout":  c.Server.ReadTimeout.String(),
+			"writeTimeout": c.Server.WriteTimeout.String(),
+		},
+		"db": map[string]interface{}{
+			"driver": c.DB.Driver,
+			"dsn":    c.DB.DSN,
+		},
+		"storage": map[string]interface{}{
+			"driver": c.Storage.Driver,
+			"path":   c.Storage.Path,
+		},
+		"jwt": map[string]interface{}{
+			"secret":     c.JWT.Secret,
+			"accessTtl":  c.JWT.AccessTtl.String(),
+			"refreshTtl": c.JWT.RefreshTtl.String(),
+		},
+		"rateLimit": map[string]interface{}{
+			"loginThreshold": c.RateLimit.LoginThreshold,
+			"loginWindow":    c.RateLimit.LoginWindow.String(),
+			"globalRps":      c.RateLimit.GlobalRPS,
+			"downloadRps":    c.RateLimit.DownloadRPS,
+		},
+		"audit": map[string]interface{}{
+			"retentionDays": c.Audit.RetentionDays,
+		},
+		"index": map[string]interface{}{
+			"rebuildInterval": c.Index.RebuildInterval.String(),
+			"formatVersion":   c.Index.FormatVersion,
+			"degradePolicy":   c.Index.DegradePolicy,
+		},
+		"metrics": map[string]interface{}{
+			"aggregateInterval": c.Metrics.AggregateInterval.String(),
+		},
+		"admin": map[string]interface{}{
+			"superUsername": c.Admin.SuperUsername,
+			"superPassword": c.Admin.SuperPassword,
+		},
 	}
 
-	buf = append(buf, []byte("jwt:\n")...)
-	buf = append(buf, []byte("  secret: "+c.JWT.Secret+"\n")...)
-	buf = append(buf, []byte("  accessTtl: "+c.JWT.AccessTtl.String()+"\n")...)
-	buf = append(buf, []byte("  refreshTtl: "+c.JWT.RefreshTtl.String()+"\n")...)
+	if c.Storage.S3Bucket != "" {
+		storage := m["storage"].(map[string]interface{})
+		storage["s3Bucket"] = c.Storage.S3Bucket
+		storage["s3Region"] = c.Storage.S3Region
+		storage["s3Endpoint"] = c.Storage.S3Endpoint
+	}
 
-	buf = append(buf, []byte("rateLimit:\n")...)
-	buf = append(buf, []byte(fmt.Sprintf("  loginThreshold: %d\n", c.RateLimit.LoginThreshold))...)
-	buf = append(buf, []byte("  loginWindow: "+c.RateLimit.LoginWindow.String()+"\n")...)
-	buf = append(buf, []byte(fmt.Sprintf("  globalRps: %d\n", c.RateLimit.GlobalRPS))...)
-	buf = append(buf, []byte(fmt.Sprintf("  downloadRps: %d\n", c.RateLimit.DownloadRPS))...)
-
-	buf = append(buf, []byte("audit:\n")...)
-	buf = append(buf, []byte(fmt.Sprintf("  retentionDays: %d\n", c.Audit.RetentionDays))...)
-
-	buf = append(buf, []byte("index:\n")...)
-	buf = append(buf, []byte("  rebuildInterval: "+c.Index.RebuildInterval.String()+"\n")...)
-	buf = append(buf, []byte(fmt.Sprintf("  formatVersion: %d\n", c.Index.FormatVersion))...)
-	buf = append(buf, []byte("  degradePolicy: "+c.Index.DegradePolicy+"\n")...)
-
-	buf = append(buf, []byte("metrics:\n")...)
-	buf = append(buf, []byte("  aggregateInterval: "+c.Metrics.AggregateInterval.String()+"\n")...)
-
-	buf = append(buf, []byte("admin:\n")...)
-	buf = append(buf, []byte("  superUsername: "+c.Admin.SuperUsername+"\n")...)
-
-	return buf, nil
+	return yaml.Marshal(m)
 }

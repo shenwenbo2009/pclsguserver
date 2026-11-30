@@ -3,6 +3,8 @@ package auth
 import (
 	"errors"
 	"fmt"
+	"log"
+	"sync"
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
@@ -33,6 +35,7 @@ type TokenPair struct {
 }
 
 type TokenStore struct {
+	mu        sync.RWMutex
 	blacklist map[string]time.Time
 }
 
@@ -41,22 +44,30 @@ func NewTokenStore() *TokenStore {
 }
 
 func (s *TokenStore) Revoke(token string, exp time.Time) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	s.blacklist[token] = exp
 }
 
 func (s *TokenStore) IsRevoked(token string) bool {
+	s.mu.RLock()
 	exp, ok := s.blacklist[token]
+	s.mu.RUnlock()
 	if !ok {
 		return false
 	}
 	if time.Now().After(exp) {
+		s.mu.Lock()
 		delete(s.blacklist, token)
+		s.mu.Unlock()
 		return false
 	}
 	return true
 }
 
 func (s *TokenStore) Cleanup() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	now := time.Now()
 	for k, exp := range s.blacklist {
 		if now.After(exp) {
@@ -149,6 +160,9 @@ func (s *AuthService) ParseToken(tokenStr string) (*Claims, error) {
 func (s *AuthService) ParseRefreshToken(tokenStr string) (*RefreshClaims, error) {
 	claims := &RefreshClaims{}
 	token, err := jwt.ParseWithClaims(tokenStr, claims, func(t *jwt.Token) (interface{}, error) {
+		if _, ok := t.Method.(*jwt.SigningMethodHMAC); !ok {
+			return nil, fmt.Errorf("unexpected signing method: %v", t.Header["alg"])
+		}
 		return []byte(s.cfg.JWT.Secret), nil
 	})
 	if err != nil {
@@ -193,7 +207,9 @@ func (s *AuthService) Login(username, password, clientIP string) (*LoginResult, 
 			user.LockedUntil = &lockedUntil
 			user.Status = model.AccountStatusLocked
 		}
-		_ = s.userRepo.Update(nil, user)
+		if err := s.userRepo.Update(nil, user); err != nil {
+			log.Printf("failed to update fail count for user %s: %v", username, err)
+		}
 		return nil, ErrInvalidCredentials
 	}
 	now := time.Now()

@@ -465,7 +465,10 @@ func (a *App) adminSwPublish(c *gin.Context) {
 		return
 	}
 	defer src2.Close()
-	_ = a.updateSvc.SavePackage(c.Request.Context(), in.SwCode, in.Version, src2)
+	if err := a.updateSvc.SavePackage(c.Request.Context(), in.SwCode, in.Version, src2); err != nil {
+		Fail(c, "INTERNAL_ERROR", "save package failed")
+		return
+	}
 	OK(c, v)
 }
 
@@ -526,7 +529,10 @@ func (a *App) adminPluginSubmit(c *gin.Context) {
 		return
 	}
 	defer src2.Close()
-	_ = a.pluginSvc.SavePackage(c.Request.Context(), p.ID, p.Version, src2)
+	if err := a.pluginSvc.SavePackage(c.Request.Context(), p.ID, p.Version, src2); err != nil {
+		Fail(c, "INTERNAL_ERROR", "save package failed")
+		return
+	}
 	OK(c, p)
 }
 

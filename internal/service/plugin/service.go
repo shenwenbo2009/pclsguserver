@@ -272,6 +272,9 @@ func (s *Service) GetForDownload(ctx context.Context, id, version, clientId stri
 	if p.Status != model.PluginStatusPublished {
 		return nil, ErrPluginNotFound
 	}
+	if version != "" && p.Version != version {
+		return nil, ErrPluginNotFound
+	}
 	return p, nil
 }
 

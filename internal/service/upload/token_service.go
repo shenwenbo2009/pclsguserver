@@ -35,9 +35,16 @@ func (s *UploadTokenService) Create(name, uploaderIdentity string, permissions [
 	hash := sha256.Sum256([]byte(salt + token))
 	tokenHash := hex.EncodeToString(hash[:])
 
+	prefixLen := 12
+	if len(token) < prefixLen {
+		prefixLen = len(token)
+	}
+	tokenPrefix := token[:prefixLen]
+
 	record := &model.UploadToken{
 		ID:               generateTokenID(),
 		TokenHash:        tokenHash,
+		TokenPrefix:      tokenPrefix,
 		Salt:             salt,
 		Name:             name,
 		UploaderIdentity: uploaderIdentity,
@@ -58,15 +65,22 @@ func (s *UploadTokenService) Validate(token string) (*model.UploadToken, error) 
 		return nil, fmt.Errorf("Token 为空")
 	}
 
-	tokens, _, err := s.tokenRepo.List(1, 1000)
+	prefixLen := 12
+	if len(token) < prefixLen {
+		prefixLen = len(token)
+	}
+	tokenPrefix := token[:prefixLen]
+
+	candidates, err := s.tokenRepo.GetByTokenPrefix(tokenPrefix)
 	if err != nil {
 		return nil, fmt.Errorf("查询 Token 失败: %w", err)
 	}
 
-	for _, t := range tokens {
+	for i := range candidates {
+		t := &candidates[i]
 		hash := sha256.Sum256([]byte(t.Salt + token))
 		if hex.EncodeToString(hash[:]) == t.TokenHash {
-			return &t, nil
+			return t, nil
 		}
 	}
 

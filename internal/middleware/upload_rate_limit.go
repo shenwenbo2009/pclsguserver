@@ -49,7 +49,6 @@ func UploadRateLimitMiddleware(limiter *UploadRateLimiter, cfg *config.Config) g
 		now := time.Now()
 
 		limiter.mu.Lock()
-		defer limiter.mu.Unlock()
 
 		if tokenID != "" {
 			entry, exists := limiter.tokenLimits[tokenID]
@@ -58,6 +57,7 @@ func UploadRateLimitMiddleware(limiter *UploadRateLimiter, cfg *config.Config) g
 			} else {
 				entry.count++
 				if entry.count > tokenLimit {
+					limiter.mu.Unlock()
 					fail(c, http.StatusTooManyRequests, "RATE_LIMITED", "上传频率超限，请稍后重试")
 					return
 				}
@@ -70,10 +70,13 @@ func UploadRateLimitMiddleware(limiter *UploadRateLimiter, cfg *config.Config) g
 		} else {
 			entry.count++
 			if entry.count > ipLimit {
+				limiter.mu.Unlock()
 				fail(c, http.StatusTooManyRequests, "RATE_LIMITED", "上传频率超限，请稍后重试")
 				return
 			}
 		}
+
+		limiter.mu.Unlock()
 
 		c.Next()
 	}
